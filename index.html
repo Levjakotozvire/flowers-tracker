@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flower Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fff5f7;
+      color: #333;
+      min-height: 100vh;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      color: #c0395a;
+      margin-bottom: 4px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #999;
+      font-size: 0.9rem;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+
+    .card h2 {
+      font-size: 1rem;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 12px;
+    }
+
+    /* Status banner */
+    .status-banner {
+      text-align: center;
+      padding: 20px;
+      border-radius: 16px;
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 20px;
+      max-width: 480px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .status-banner.ok      { background: #e8f8ee; color: #2e7d52; }
+    .status-banner.soon    { background: #fff8e1; color: #b07800; animation: pulse-warn 2s ease-in-out infinite; }
+    .status-banner.overdue { background: #fde8ec; color: #c0395a; animation: pulse-overdue 1.4s ease-in-out infinite; }
+    .status-banner .days   { font-size: 2.2rem; display: block; margin-top: 4px; }
+
+    @keyframes pulse-warn {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(176,120,0,0); }
+      50%       { box-shadow: 0 0 0 8px rgba(176,120,0,0.15); }
+    }
+    @keyframes pulse-overdue {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(192,57,90,0); }
+      50%       { box-shadow: 0 0 0 10px rgba(192,57,90,0.2); }
+    }
+
+    /* Add form */
+    .form-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .form-row input, .form-row select, .form-row textarea {
+      flex: 1;
+      min-width: 120px;
+      padding: 10px 12px;
+      border: 1.5px solid #eee;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      background: #fafafa;
+      color: #333;
+    }
+    .form-row textarea {
+      resize: vertical;
+      min-height: 60px;
+      width: 100%;
+      flex: 100%;
+    }
+    .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+      outline: none;
+      border-color: #c0395a;
+      background: white;
+    }
+
+    button.primary {
+      background: #c0395a;
+      color: white;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 22px;
+      font-size: 1rem;
+      cursor: pointer;
+      width: 100%;
+      margin-top: 10px;
+      font-weight: 600;
+      transition: background 0.15s;
+    }
+    button.primary:hover { background: #a02e4a; }
+
+    button.secondary {
+      background: #f5f5f5;
+      color: #555;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 18px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.15s;
+      flex-shrink: 0;
+    }
+    button.secondary:hover { background: #eee; }
+
+    /* Settings row */
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .setting-row:last-child { margin-bottom: 0; }
+    .setting-row label { color: #555; font-size: 0.95rem; }
+    .setting-row input[type="number"] {
+      width: 80px;
+      padding: 8px 12px;
+      border: 1.5px solid #eee;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      background: #fafafa;
+      text-align: center;
+    }
+    .setting-row input[type="number"]:focus {
+      outline: none;
+      border-color: #c0395a;
+    }
+
+    /* Notifications card */
+    .notif-status {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      margin-bottom: 14px;
+    }
+    .notif-status.granted  { background: #e8f8ee; color: #2e7d52; }
+    .notif-status.denied   { background: #fde8ec; color: #c0395a; }
+    .notif-status.default  { background: #f0f0f0; color: #666; }
+
+    .notif-status .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .notif-status.granted .dot  { background: #2e7d52; }
+    .notif-status.denied .dot   { background: #c0395a; }
+    .notif-status.default .dot  { background: #aaa; }
+
+    .notif-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #aaa;
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* In-page toast */
+    #toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: #222;
+      color: white;
+      padding: 12px 22px;
+      border-radius: 30px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.25);
+      transition: transform 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 999;
+    }
+    #toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    /* Reminder overlay */
+    #reminderOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    #reminderOverlay.show { display: flex; }
+    #reminderOverlay .overlay-box {
+      background: white;
+      border-radius: 24px;
+      padding: 36px 28px;
+      text-align: center;
+      max-width: 340px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+      animation: pop-in 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    }
+    @keyframes pop-in {
+      from { transform: scale(0.7); opacity: 0; }
+      to   { transform: scale(1);   opacity: 1; }
+    }
+    #reminderOverlay .overlay-icon { font-size: 4rem; margin-bottom: 12px; }
+    #reminderOverlay .overlay-title {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #c0395a;
+      margin-bottom: 8px;
+    }
+    #reminderOverlay .overlay-body {
+      color: #666;
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    #reminderOverlay button {
+      background: #c0395a;
+      color: white;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 32px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    #reminderOverlay button:hover { background: #a02e4a; }
+
+    /* History */
+    .history-list { list-style: none; }
+    .history-list li {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid #f0f0f0;
+      gap: 10px;
+    }
+    .history-list li:last-child { border-bottom: none; }
+    .history-info .occasion {
+      font-weight: 600;
+      font-size: 0.95rem;
+      color: #333;
+    }
+    .history-info .inline-note {
+      font-weight: 400;
+      color: #888;
+      font-size: 0.9rem;
+    }
+    .expand-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #c0395a;
+      font-size: 0.8rem;
+      padding: 0 4px;
+      vertical-align: middle;
+    }
+    .history-info .extra-note {
+      font-size: 0.85rem;
+      color: #888;
+      margin-top: 4px;
+      padding: 6px 10px;
+      background: #fdf5f7;
+      border-radius: 8px;
+      display: none;
+    }
+    .history-info .extra-note.open { display: block; }
+    .history-meta {
+      text-align: right;
+      font-size: 0.82rem;
+      color: #aaa;
+      white-space: nowrap;
+    }
+    .delete-btn {
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 1.1rem;
+      padding: 0 4px;
+      line-height: 1;
+      transition: color 0.15s;
+    }
+    .delete-btn:hover { color: #c0395a; }
+
+    .empty { color: #bbb; font-size: 0.9rem; text-align: center; padding: 12px 0; }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .stat-box {
+      background: linear-gradient(135deg, #fff0f3, #fff8f9);
+      border: 1px solid #f5d0d8;
+      border-radius: 14px;
+      padding: 16px 8px;
+      text-align: center;
+    }
+    .stat-box .icon { font-size: 1.3rem; margin-bottom: 6px; }
+    .stat-box .val { font-size: 1.6rem; font-weight: 700; color: #c0395a; line-height: 1; }
+    .stat-box .lbl { font-size: 0.72rem; color: #aaa; margin-top: 5px; text-transform: uppercase; letter-spacing: 0.04em; }
+  </style>
+</head>
+<body>
+
+  <div id="toast"></div>
+
+  <div id="reminderOverlay">
+    <div class="overlay-box">
+      <div class="overlay-icon" id="overlayIcon">🌸</div>
+      <div class="overlay-title" id="overlayTitle"></div>
+      <div class="overlay-body" id="overlayBody"></div>
+      <button onclick="dismissOverlay()">Got it!</button>
+    </div>
+  </div>
+
+  <h1>🌸 Flower Tracker</h1>
+  <p class="subtitle">Never forget to make her smile</p>
+
+  <div style="display:flex;justify-content:center;margin-bottom:24px;">
+    <img src="photo.jpeg" alt="My little one"
+      style="width:140px;height:140px;object-fit:cover;border-radius:50%;
+             border:4px solid white;box-shadow:0 4px 20px rgba(192,57,90,0.25);" />
+  </div>
+
+  <div id="statusBanner" class="status-banner ok"></div>
+
+  <!-- Log a purchase -->
+  <div class="card">
+    <h2>Log a Purchase</h2>
+    <div class="form-row">
+      <input type="date" id="dateInput" />
+    </div>
+    <div class="form-row" style="margin-top:10px">
+      <select id="occasionInput">
+        <option value="">— Select occasion —</option>
+        <option value="Just because">💐 Just because</option>
+        <option value="Anniversary">💍 Anniversary</option>
+        <option value="Birthday">🎂 Birthday</option>
+        <option value="Valentine's Day">❤️ Valentine's Day</option>
+        <option value="Special occasion">✨ Special occasion</option>
+        <option value="Apology">🙏 Apology</option>
+        <option value="I love you">🥰 I love you</option>
+        <option value="Other">📝 Other…</option>
+      </select>
+    </div>
+    <div class="form-row" style="margin-top:10px">
+      <input type="text" id="noteInput" placeholder="Add a note… (optional)" />
+    </div>
+    <button class="primary" onclick="addEntry()">+ Log Purchase</button>
+  </div>
+
+  <!-- Settings -->
+  <div class="card">
+    <h2>Settings</h2>
+    <div class="setting-row">
+      <label>Buy flowers every</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="number" id="intervalInput" min="1" max="365" value="30" onchange="saveSetting('interval')" />
+        <span style="color:#555">days</span>
+      </div>
+    </div>
+    <div class="setting-row">
+      <label>Remind me</label>
+      <div style="display:flex;align-items:center;gap:8px">
+        <input type="number" id="remindBeforeInput" min="1" max="30" value="3" onchange="saveSetting('remindBefore')" />
+        <span style="color:#555">days before</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="card">
+    <h2>Stats</h2>
+    <div class="stats-grid">
+      <div class="stat-box">
+        <div class="icon">🌸</div>
+        <div class="val" id="statTotal">0</div>
+        <div class="lbl">Total</div>
+      </div>
+      <div class="stat-box">
+        <div class="icon">🔥</div>
+        <div class="val" id="statStreak">0</div>
+        <div class="lbl">Streak</div>
+      </div>
+      <div class="stat-box">
+        <div class="icon">📅</div>
+        <div class="val" id="statAvgGap">—</div>
+        <div class="lbl">Avg days</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div class="card">
+    <h2>History</h2>
+    <ul class="history-list" id="historyList"></ul>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'flowerTracker_v1';
+
+  function loadData() {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    const defaults = { interval: 30, remindBefore: 3, entries: [] };
+    return raw ? Object.assign(defaults, JSON.parse(raw)) : defaults;
+  }
+
+  function saveData(data) {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }
+
+  function formatDate(iso) {
+    const d = new Date(iso + 'T00:00:00');
+    return d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' });
+  }
+
+  function daysBetween(a, b) {
+    const msA = new Date(a + 'T00:00:00').getTime();
+    const msB = new Date(b + 'T00:00:00').getTime();
+    return Math.round(Math.abs(msA - msB) / 86400000);
+  }
+
+  function todayISO() {
+    return new Date().toISOString().slice(0, 10);
+  }
+
+  // ── Entries ───────────────────────────────────────────────────────────────
+
+  function addEntry() {
+    const date = document.getElementById('dateInput').value || todayISO();
+    const occasion = document.getElementById('occasionInput').value;
+    const note = document.getElementById('noteInput').value.trim();
+
+    const data = loadData();
+    data.entries.push({ date, occasion, note, id: Date.now() });
+    data.entries.sort((a, b) => b.date.localeCompare(a.date));
+    saveData(data);
+
+    document.getElementById('occasionInput').value = '';
+    document.getElementById('noteInput').value = '';
+    document.getElementById('dateInput').value = todayISO();
+
+    syncSwData(data);
+    render();
+  }
+
+  function deleteEntry(id) {
+    const data = loadData();
+    data.entries = data.entries.filter(e => e.id !== id);
+    saveData(data);
+    syncSwData(data);
+    render();
+  }
+
+  // ── Settings ──────────────────────────────────────────────────────────────
+
+  function saveSetting(key) {
+    const data = loadData();
+    if (key === 'interval') {
+      const val = parseInt(document.getElementById('intervalInput').value, 10);
+      if (!val || val < 1) return;
+      data.interval = val;
+    }
+    if (key === 'remindBefore') {
+      const val = parseInt(document.getElementById('remindBeforeInput').value, 10);
+      if (!val || val < 1) return;
+      data.remindBefore = val;
+    }
+    saveData(data);
+    syncSwData(data);
+    render();
+  }
+
+  // ── Sound ─────────────────────────────────────────────────────────────────
+
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      // Three-note ascending chime: E5 → G#5 → B5
+      const notes = [659.25, 830.61, 987.77];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        const start = ctx.currentTime + i * 0.18;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(0.4, start + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.6);
+        osc.start(start);
+        osc.stop(start + 0.6);
+      });
+    } catch (e) { /* AudioContext blocked — silent fail */ }
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+
+  let toastTimer;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+  }
+
+  // ── Overlay ───────────────────────────────────────────────────────────────
+
+  function showReminderOverlay(icon, title, body) {
+    document.getElementById('overlayIcon').textContent = icon;
+    document.getElementById('overlayTitle').textContent = title;
+    document.getElementById('overlayBody').textContent = body;
+    document.getElementById('reminderOverlay').classList.add('show');
+    playChime();
+  }
+
+  function dismissOverlay() {
+    document.getElementById('reminderOverlay').classList.remove('show');
+  }
+
+  // ── Tab title + favicon badge ─────────────────────────────────────────────
+
+  let _faviconBlinkInterval = null;
+  let _currentAlertState = 'ok';
+
+  function updateTabAlert(state) {
+    _currentAlertState = state;
+    const titles = {
+      ok:      '🌸 Flower Tracker',
+      soon:    '🌸 Buy flowers soon!',
+      overdue: '🚨 Buy flowers NOW!',
+    };
+    document.title = titles[state] || titles.ok;
+
+    clearInterval(_faviconBlinkInterval);
+    if (state === 'ok') {
+      setFaviconBadge('ok');
+    } else {
+      // Blink: alternate title and favicon between alert and plain
+      let visible = true;
+      document.title = titles[state];
+      setFaviconBadge(state);
+      _faviconBlinkInterval = setInterval(() => {
+        visible = !visible;
+        document.title = visible ? titles[state] : '🌸 Flower Tracker';
+        setFaviconBadge(visible ? state : 'ok');
+      }, 900);
+    }
+  }
+
+  function setFaviconBadge(state) {
+    const size = 64;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    // Background circle
+    ctx.beginPath();
+    ctx.arc(size/2, size/2, size/2, 0, Math.PI * 2);
+    ctx.fillStyle = state === 'overdue' ? '#fde8ec' : state === 'soon' ? '#fff8e1' : '#fff5f7';
+    ctx.fill();
+
+    // Flower emoji
+    ctx.font = `${size * 0.6}px serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🌸', size / 2, size / 2 + 2);
+
+    // Badge for soon/overdue
+    if (state === 'soon' || state === 'overdue') {
+      const badgeColor = state === 'overdue' ? '#c0395a' : '#e08c00';
+      const r = size * 0.28;
+      const x = size - r;
+      const y = r;
+
+      // White ring border
+      ctx.beginPath();
+      ctx.arc(x, y, r + 3, 0, Math.PI * 2);
+      ctx.fillStyle = 'white';
+      ctx.fill();
+
+      // Colored circle
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fillStyle = badgeColor;
+      ctx.fill();
+
+      // ! mark
+      ctx.fillStyle = 'white';
+      ctx.font = `bold ${Math.round(r * 1.5)}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('!', x, y + 1);
+    }
+
+    let link = document.querySelector("link[rel~='icon']");
+    if (!link) {
+      link = document.createElement('link');
+      link.rel = 'icon';
+      document.head.appendChild(link);
+    }
+    link.type = 'image/png';
+    link.href = canvas.toDataURL('image/png');
+  }
+
+  // ── Notifications ─────────────────────────────────────────────────────────
+
+  async function requestPermission() {
+    if ('Notification' in window && Notification.permission === 'default') {
+      await Notification.requestPermission();
+    }
+  }
+
+
+  function checkAndNotify(data) {
+    if (data.entries.length === 0) return;
+
+    const daysAgo = daysBetween(data.entries[0].date, todayISO());
+    const daysUntil = data.interval - daysAgo;
+
+    const needsAlert = (daysUntil > 0 && daysUntil <= data.remindBefore) || daysUntil <= 0;
+    if (!needsAlert) return;
+
+    // Overlay + chime: show once per day
+    const lastOverlay = localStorage.getItem('flowerTracker_lastOverlay');
+    if (lastOverlay !== todayISO()) {
+      if (daysUntil > 0) {
+        showReminderOverlay(
+          '🌸',
+          'Time to buy flowers!',
+          `Only ${daysUntil} day${daysUntil !== 1 ? 's' : ''} left before the ${data.interval}-day mark. Your GF deserves them!`
+        );
+      } else {
+        showReminderOverlay(
+          '🌹',
+          'Overdue! Buy flowers today!',
+          `It's been ${daysAgo} day${daysAgo !== 1 ? 's' : ''} since you last bought flowers.`
+        );
+      }
+      localStorage.setItem('flowerTracker_lastOverlay', todayISO());
+    }
+
+    // Browser notification: also once per day, requires permission
+    const lastNotif = localStorage.getItem('flowerTracker_lastNotified');
+    if (lastNotif !== todayISO() && 'Notification' in window && Notification.permission === 'granted') {
+      try {
+        if (daysUntil > 0) {
+          new Notification('🌸 Time to buy flowers!', {
+            body: `Only ${daysUntil} day${daysUntil !== 1 ? 's' : ''} left — your GF deserves them!`,
+            tag: 'flower-reminder',
+          });
+        } else {
+          new Notification('🌹 Overdue! Buy flowers today!', {
+            body: `It's been ${daysAgo} day${daysAgo !== 1 ? 's' : ''} since you last bought flowers.`,
+            tag: 'flower-reminder',
+          });
+        }
+        localStorage.setItem('flowerTracker_lastNotified', todayISO());
+      } catch (e) { /* silent */ }
+    }
+  }
+
+  // ── Service Worker ────────────────────────────────────────────────────────
+
+  async function registerSW() {
+    if (!('serviceWorker' in navigator)) return;
+    try {
+      const reg = await navigator.serviceWorker.register('./sw.js');
+
+      // Try to register periodic background sync (Chrome + HTTPS/localhost only)
+      if ('periodicSync' in reg) {
+        const status = await navigator.permissions.query({ name: 'periodic-background-sync' });
+        if (status.state === 'granted') {
+          await reg.periodicSync.register('flower-reminder', { minInterval: 86400000 }); // once/day
+        }
+      }
+    } catch (e) {
+      // SW not available (file:// protocol) — silent fail, page-load check still works
+    }
+  }
+
+  // Push current data to SW via Cache API so SW can read it without localStorage access
+  async function syncSwData(data) {
+    if (!('caches' in window)) return;
+    try {
+      const cache = await caches.open('flower-data-v1');
+      const payload = {
+        daysAgo: data.entries.length ? daysBetween(data.entries[0].date, todayISO()) : 999,
+        interval: data.interval,
+        remindDaysBefore: data.remindBefore,
+        lastFlowerType: data.entries[0]?.type || '',
+      };
+      await cache.put('/flower-data', new Response(JSON.stringify(payload)));
+
+      // Also message the SW directly
+      const reg = await navigator.serviceWorker?.ready;
+      reg?.active?.postMessage({ type: 'CHECK_REMINDER', payload });
+    } catch (e) { /* silent */ }
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+
+  function render() {
+    const data = loadData();
+    const { interval, remindBefore, entries } = data;
+
+    document.getElementById('intervalInput').value = interval;
+    document.getElementById('remindBeforeInput').value = remindBefore;
+
+    // Status banner
+    const banner = document.getElementById('statusBanner');
+    if (entries.length === 0) {
+      banner.className = 'status-banner soon';
+      banner.innerHTML = 'No purchases logged yet.<span class="days">Log your first one!</span>';
+      updateTabAlert('soon');
+    } else {
+      const daysAgo = daysBetween(entries[0].date, todayISO());
+      const daysUntil = interval - daysAgo;
+
+      if (daysUntil > remindBefore) {
+        banner.className = 'status-banner ok';
+        banner.innerHTML = `Next flowers in<span class="days">${daysUntil} day${daysUntil !== 1 ? 's' : ''}</span>`;
+        updateTabAlert('ok');
+      } else if (daysUntil > 0) {
+        banner.className = 'status-banner soon';
+        banner.innerHTML = `Buy flowers soon!<span class="days">${daysUntil} day${daysUntil !== 1 ? 's' : ''} left</span>`;
+        updateTabAlert('soon');
+      } else if (daysUntil === 0) {
+        banner.className = 'status-banner soon';
+        banner.innerHTML = `Buy flowers <span class="days">today!</span>`;
+        updateTabAlert('soon');
+      } else {
+        banner.className = 'status-banner overdue';
+        banner.innerHTML = `Overdue by<span class="days">${Math.abs(daysUntil)} day${Math.abs(daysUntil) !== 1 ? 's' : ''}!</span>`;
+        updateTabAlert('overdue');
+      }
+    }
+
+    // History
+    const list = document.getElementById('historyList');
+    if (entries.length === 0) {
+      list.innerHTML = '<li><p class="empty">No entries yet.</p></li>';
+    } else {
+      list.innerHTML = entries.map(e => `
+        <li>
+          <div class="history-info">
+            <div class="occasion">${escHtml(e.occasion || e.note || '🌸 Flowers')}</div>
+            ${e.note ? `<div class="inline-note" style="font-size:0.85rem;color:#888;margin-top:3px;">${escHtml(e.note)}</div>` : ''}
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <div class="history-meta">${formatDate(e.date)}</div>
+            <button class="delete-btn" onclick="deleteEntry(${e.id})" title="Delete">×</button>
+          </div>
+        </li>
+      `).join('');
+    }
+
+    // Stats
+    document.getElementById('statTotal').textContent = entries.length;
+
+    if (entries.length >= 2) {
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+      let totalGap = 0;
+      for (let i = 1; i < sorted.length; i++) totalGap += daysBetween(sorted[i - 1].date, sorted[i].date);
+      document.getElementById('statAvgGap').textContent = Math.round(totalGap / (sorted.length - 1));
+    } else {
+      document.getElementById('statAvgGap').textContent = '—';
+    }
+
+
+    if (entries.length > 0) {
+      const sorted = [...entries].sort((a, b) => a.date.localeCompare(b.date));
+      let streak = 1;
+      for (let i = sorted.length - 1; i >= 1; i--) {
+        if (daysBetween(sorted[i - 1].date, sorted[i].date) <= interval) streak++;
+        else break;
+      }
+      document.getElementById('statStreak').textContent = streak;
+    } else {
+      document.getElementById('statStreak').textContent = 0;
+    }
+  }
+
+  function escHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function toggleNote(btn) {
+    const note = btn.nextElementSibling;
+    const open = note.classList.toggle('open');
+    btn.textContent = open ? '▴ hide note' : '▾ show note';
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+
+document.getElementById('dateInput').value = todayISO();
+
+  registerSW();
+  requestPermission();
+  render();
+
+  // Check reminder on page load
+  const _initData = loadData();
+  syncSwData(_initData);
+  checkAndNotify(_initData);
+
+  // Re-check every hour while page is open
+  setInterval(() => {
+    localStorage.removeItem('flowerTracker_lastNotified'); // allow re-check on new day
+    checkAndNotify(loadData());
+  }, 3600000);
+</script>
+</body>
+</html>
